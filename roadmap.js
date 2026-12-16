@@ -104,6 +104,19 @@ export function createRoadmap({renderCoreMarkup,state:rootState,go:navigate,rend
   const resultCount=engine?cars.length:moreSplit!==null?moreSplit:exact?cars.length:undefined;
   if(engine)cars=cars.slice(0,state.context.aiVisibleCount||24);
   return (options.mainVersion?mainClpMarkup:clpMarkup)({...options,cars,discovery,resultCount:options.personalized?cars.length:resultCount,curated,curatedSplit,curatedGroups,moreSplit,inlineCatalog:CLP_FILTER_OPTIONS,inlineSelected:inlineSelections(),inlineBudget:inlineBudgetRange(),inlineKm:clpExtra().km||preferenceKmRange(state.profile.km),loanApproval:loanApproval(),profile:state.profile,saved:state.buyerAuthenticated?state.saved:new Set(),seller:clp().seller,sort:clp().sort,layout:clp().layout,cardFamily:state.context.searchMeta?(clp().searchCardFamily||searchCardFamily(resultCount??cars.length)):clp().cardFamily||'desktop-grid',chips:active,searchMeta:state.context.searchMeta,filterChips:clpFilterChips({profile:state.profile,extra:clpExtra(),seller:clp().seller,catalog:CLP_FILTER_OPTIONS}),sortOptions:CLP_FILTER_OPTIONS.sort.options.map(option=>({...option,disabled:option.value==='recently-added'&&(!cars.length||!cars.every(car=>car.addedAt))})),filterEditor:''});}
+ /** Takes over the answers of the filter sheet or of the Buy home page. */
+ function applyClp({profile,extra,seller,sort}){state.profile=state.context.searchProfile?{...profile,clpFilters:extra}:profile;if(!state.context.searchProfile)clp().extra=extra;clp().seller=seller;clp().sort=sort;}
+ function clearClp(){for(const key of Object.keys(clpExtra()))delete clpExtra()[key];clp().seller='all';state.profile={...state.profile,...OPEN_FILTERS,preferenceAnswers:keepCompletedPreferences()?state.profile.preferenceAnswers:[]};r().emiActive=false;persist();}
+ const withinMeans=car=>(!loanApproval()||car.price<=state.loanApproval.cap)&&(!r().emiActive||monthlyPayment(car.price*100000,r().emi.down,r().emi.rate,r().emi.months)<=r().emi.monthly);
+ /** The Buy home page reads and writes the same answers as the listing and its filter sheet. */
+ const buyHome={
+  cars:()=>loanApproval()||r().emiActive?ALL_DEMO_CARS.filter(withinMeans):ALL_DEMO_CARS,
+  read:()=>({profile:state.profile,extra:clpExtra(),seller:clp().seller,sort:clp().sort}),
+  write:answers=>{applyClp(answers);persist();},
+  clear:clearClp,
+  matching:(cars,{profile={},extra={},seller})=>seller?cars.filter(car=>car.seller===seller):filterClpCars(cars,{profile,extra,catalog:CLP_FILTER_OPTIONS}),
+  openFilters:selected=>openClpModal(selected)
+ };
  function openClpModal(selected='makeModel'){
   disposeClpModal?.();
   const scroll=listingPage()?.scrollTop||0,root=document.querySelector('#app');
@@ -111,7 +124,7 @@ export function createRoadmap({renderCoreMarkup,state:rootState,go:navigate,rend
   disposeClpModal=openClpFilterModal({root,renderMarkup:renderCoreMarkup,catalog:CLP_FILTER_OPTIONS,profile:state.profile,extra:clpExtra(),budget:state.profile.budget&&state.profile.budget!=='any'?effectiveClpBudget():{},seller:clp().seller,sort:clp().sort,selected,
    sortOptions:CLP_FILTER_OPTIONS.sort.options.map(option=>({...option,disabled:option.value==='recently-added'&&(!cars.length||!cars.every(car=>car.addedAt))})),
    countFor:draft=>clpDiscovery(draft).cars.length,
-   onApply:({profile,extra,seller,sort})=>{const changed=JSON.stringify({profile,extra,seller})!==JSON.stringify({profile:state.profile,extra:clpExtra(),seller:clp().seller});if(changed&&state.context.searchMeta)state.context.searchMeta={...state.context.searchMeta,edited:true,answer:'Updated sample results for your selected filters.'};state.profile=state.context.searchProfile?{...profile,clpFilters:extra}:profile;if(!state.context.searchProfile)clp().extra=extra;clp().seller=seller;clp().sort=sort;state.context.scrollTop=scroll;state.context.clpFiltersEdited=true;r().filtersOpen=false;persist();render();}
+   onApply:({profile,extra,seller,sort})=>{const changed=JSON.stringify({profile,extra,seller})!==JSON.stringify({profile:state.profile,extra:clpExtra(),seller:clp().seller});if(changed&&state.context.searchMeta)state.context.searchMeta={...state.context.searchMeta,edited:true,answer:'Updated sample results for your selected filters.'};applyClp({profile,extra,seller,sort});state.context.scrollTop=scroll;state.context.clpFiltersEdited=true;r().filtersOpen=false;persist();render();}
   });
  }
 
@@ -187,7 +200,7 @@ export function createRoadmap({renderCoreMarkup,state:rootState,go:navigate,rend
   else if(op==='clp-category-pick'){clp().seller=v;go('listings');}
   else if(op==='clp-layout'){clp().layout=clp().layout==='list'?'tile':'list';render();}
   else if(op==='ai-more'){const previous=state.context.aiVisibleCount||24;state.context.aiVisibleCount=previous+24;state.context.scrollTop=listingPage()?.scrollTop||0;render();listingPage()?.querySelectorAll('.clp-card')[previous]?.scrollIntoView({block:'nearest'});}
-  else if(op==='clp-clear'){const keys=state.context.searchMeta?.engine?.chips.map(chip=>chip.key);for(const key of Object.keys(clpExtra()))delete clpExtra()[key];clp().seller='all';state.profile={...state.profile,...OPEN_FILTERS,preferenceAnswers:keepCompletedPreferences()?state.profile.preferenceAnswers:[]};r().emiActive=false;persist();if(keys?.length)void updateEngineChips(keys);else render();}
+  else if(op==='clp-clear'){const keys=state.context.searchMeta?.engine?.chips.map(chip=>chip.key);clearClp();if(keys?.length)void updateEngineChips(keys);else render();}
   else if(op==='clp-remove'){if(v.startsWith('ai:')){void updateEngineChips([v.slice(3)]);return true;}if(v.startsWith('extra:'))delete clpExtra()[v.slice(6)];else if(v==='seller')clp().seller='all';else if(v==='emi')r().emiActive=false;else{if(!keepCompletedPreferences())state.profile.preferenceAnswers=(state.profile.preferenceAnswers||[]).filter(k=>k!==v);state.profile[v]=OPEN_FILTERS[v];if(v==='make')state.profile.model='Any';}persist();render();}
   else if(op==='clp-emi')go('clp-emi',{id:v});
   else if(op==='clp-benefits')go('clp-benefits');
@@ -242,6 +255,6 @@ export function createRoadmap({renderCoreMarkup,state:rootState,go:navigate,rend
  function input(n){if(n.dataset.makeSearch){const id=n.dataset.makeSearch;makeQueries[id]=n.value;const live=id==='filter-make-search';renderCoreMarkup(document.getElementById(id+'-options'),makeChoices(live?state.profile.make:state.draft.make,n.value,live?'retail-make-filter':'retail-pick',live?'':'make:'));}if(n.name==='voice-transcript')r().transcript=n.value;}
  let touchStart;
  function touch(ev){if(ev.type==='touchstart'&&state.route==='car-detail'&&ev.target.closest('[data-retail-swipe]'))touchStart={x:ev.changedTouches[0].clientX,y:ev.changedTouches[0].clientY};if(ev.type==='touchend'&&touchStart){const dx=ev.changedTouches[0].clientX-touchStart.x,dy=ev.changedTouches[0].clientY-touchStart.y;touchStart=null;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5)adjacent(dx<0?1:-1);}}
- return {buyListing:(inlineInserts,options={})=>listings({embedded:true,inlineInserts,...options}),carGPTListings:clpDiscovery,similarContext,view,handle,change,input,afterRender,persist,restore,visit,reset,disposeVoice,disposeChrome,mountChrome,touch,restoreVisit,launch};
+ return {buyHome,buyListing:(inlineInserts,options={})=>listings({embedded:true,inlineInserts,...options}),carGPTListings:clpDiscovery,similarContext,view,handle,change,input,afterRender,persist,restore,visit,reset,disposeVoice,disposeChrome,mountChrome,touch,restoreVisit,launch};
 }
 export function freshRetail(){return {previous:null,visited:[],compare:[],sort:'Recommended',ranking:{device:'Unspecified',region:'Unspecified',channel:'Unspecified',credit:'Not provided'},filtersOpen:false,emiActive:false,emi:{monthly:15000,down:200000,rate:12,months:60},condition:0,booking:null,bookingCar:CARS[0]?.id||'',slotMode:'Current',day:'Tomorrow',slot:'',offer:{enabled:false,expires:0},message:'',transcript:'',voiceStatus:'',listening:false};}

@@ -481,7 +481,6 @@ body:has(.screen.is-clp) .clp-source-note{display:block;}
 .clp-embedded .clp-inline-buy{min-width:0;grid-column:1/-1;margin-inline:calc(-1 * var(--spacing-12));padding-block:var(--spacing-24);background:var(--bg-primary)}
 .clp-inline-buy>.l1-source{width:100%;max-width:100%;overflow:clip}
 .clp-inline-buy .l1-source>*{max-width:100%}
-.has-service-chrome{--buy-listing-sticky-top:calc(var(--spacing-56) + var(--spacing-32) + var(--spacing-2))}
 
 /* Reuse the L1 footer after the last real listing; embedded Buy already has one. */
 .clp-brand-footer{margin-top:var(--spacing-24);width:100%;overflow:hidden}
@@ -506,7 +505,7 @@ body:has(.screen.is-clp) .clp-source-note{display:block;}
 .clp-source .clp-personalized-toolbar .clp-reset,.clp-source .clp-sticky-filter-anchor .clp-reset{width:auto;justify-content:flex-start}
 .clp-embedded .clp-personalized-toolbar:has(+ .clp-sticky-filter-anchor) ~ .clp-results{padding-top:0}
 .clp-embedded .clp-personalized-toolbar ~ .clp-results .clp-inventory{padding-top:8px}
-.clp-sticky-filter-anchor{position:sticky;top:calc(var(--shared-header-search-compact-flow,64px) + var(--shared-header-tabs-compact-height,34px));height:0;z-index:5;visibility:hidden;pointer-events:none}
+.clp-sticky-filter-anchor{position:sticky;top:var(--buy-listing-sticky-top,82.4px);height:0;z-index:5;visibility:hidden;pointer-events:none}
 .clp-sticky-filter-anchor.is-visible{visibility:visible;pointer-events:auto}
 .clp-embedded .clp-sticky-filter-anchor>.clp-toolbar{position:absolute;top:0;left:0;right:0;display:block;padding:12px 0;background:#fff;border-bottom:0;box-shadow:none}
 .clp-embedded .clp-sticky-filter-anchor>.clp-toolbar{padding-block:12px}
@@ -517,7 +516,6 @@ body:has(.screen.is-clp) .clp-source-note{display:block;}
 
 .clp-source .clp-sticky-filter-anchor .clp-available-filters,.clp-source .clp-sticky-filter-anchor .clp-active-filters{padding-inline:16px;scroll-padding-inline:16px}
 /* Align first-time Buy filters with the compact service tabs. */
-.l1-scroll:has(.bd-first-time) .clp-embedded .clp-toolbar{top:calc(var(--shared-header-search-compact-flow,64px) + var(--shared-header-tabs-compact-height,34px))}
 
 /* Compact showroom discovery uses existing catalogue IDs and directory navigation. */
 .clp-inline-showrooms .clp-inline-heading p{font-size:13px;line-height:18px}
